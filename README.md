@@ -13,6 +13,8 @@
 `linuxlivetool.sh` ist **ein einziges, in sich geschlossenes shell-Skript**. Es enthält die
 vier LinuxLiveTools für **Ubuntu, Debian, Arch und Alpine** — und mit **Clonie** ist jetzt
 ein **fünftes Tool Teil der Sammlung**: Festplatten/Partitionen **klonen, imagen, recovern**.
+Der aktuelle Stand dieses Bundles ist `linuxlivetool` **5.3** mit
+`debianlive-tool` **1.9** und `clonie` **7.2**.
 
 Die vier Live-Tools können jeweils:
 
@@ -84,6 +86,9 @@ Besonderheiten:
   Menüauswahl nach dem Root-Wechsel.
 - **Eigene Tools einpflegen:** mit `-x` entpacken, ändern, mit `-r` wieder
   einbetten — Details im Abschnitt [Tools aktualisieren](#tools-aktualisieren--der--r-workflow).
+- Installierte Systeme erhalten eine aus den GRUB-Skripten des Zielsystems
+  generierte Konfiguration; erneutes `grub-mkconfig` bzw. `update-grub`
+  berücksichtigt dadurch auch später installierte Kernel.
 
 ### Clonie — klonen, imagen, recovern
 
@@ -114,7 +119,7 @@ Werkzeug für Festplatten und Partitionen:
 ./linuxlivetool.sh                       # interaktives Menü (Standard: Deutsch)
 
 ./linuxlivetool.sh -x  <verzeichnis>     # alle 5 Tools einfach entpacken (4 Live-Tools + Clonie)
-./linuxlivetool.sh -xx <verzeichnis>     # die 12 Einzelskripte der 4 Live-Tools + Clonie entpacken
+./linuxlivetool.sh -xx <verzeichnis>     # 13 Dateien: 12 Einzelskripte der Live-Tools + Clonie
 ./linuxlivetool.sh -xx arch <verzeichnis># nur die Einzelskripte eines Tools
                                         #   (arch | alpine | ubuntu | debian | clonie | all)
                                         #   (Clonie: eine Datei, keine Export-Aufteilung)
@@ -242,12 +247,32 @@ ganz am Anfang jedes Skripts kann die Sprache auch fest eingestellt werden
 (`SPRACHE=DE` bzw. `SPRACHE=EN`). Ist eine Sprache gewählt, erscheinen **ausschließlich**
 Ausgaben dieser Sprache — keine Mischsprachen.
 
+### Automatisierte Funktionstests
+
+Die sichere CLI-Test-Suite für alle fünf eingebetteten Tools läuft in einem
+isolierten Docker-Container:
+
+```shell
+./tests/docker-functional.sh
+```
+
+Sie prüft Hilfe, Versionen, Extraktion, Skript-Exporte und -Syntax, lesende
+Zielsuche, Aufräumen in temporären Verzeichnissen, das Wieder-Einbetten
+geänderter Tools sowie die Debian-Speicherplatzprüfung für ISO-Ausgaben. Der
+Container erhält weder Host-Geräte noch zusätzliche Linux-Capabilities und hat
+keinen Netzwerkzugriff. Schreibende Installations-, Partitionier- und
+Klon-Aktionen werden nicht ausgeführt.
+
 ### Voraussetzungen
 
 - Linux, `shell` bzw. POSIX-`sh` (busybox-ash reicht für das Alpine-Tool)
 - Root-Rechte für schreibende Aktionen (werden per `sudo` — Fallback `su` — angefordert)
 - **Für den ISO-Bau: mindestens 2 GB RAM** — der Bau läuft (Standard) im
   Arbeitsspeicher; bei weniger RAM mit `-w <verzeichnis>` auf Platte bauen
+- Beim Debian-ISO-Bau muss das Dateisystem des Ausgabeziels Platz für den
+  geschätzten ISO-Baum plus 256 MiB Reserve haben. Der Builder prüft das vor
+  `grub-mkrescue`; bei Platzmangel werden freier und geschätzter benötigter
+  Speicherplatz ausgegeben. Ein anderes Ausgabedateisystem kann gewählt werden.
 - Für den ISO-Bau: die jeweiligen Pakete (z. B. `xorriso`, `squashfs-tools`,
   `syslinux`, `grub-bios`, `grub-efi`, `mtools`); das Alpine-Tool erkennt fehlende
   Pakete und bietet die Installation per `apk` an
@@ -291,6 +316,8 @@ Installations-Tool ebenso wie **Clonie** schreiben auf Festplatten!
 four LinuxLiveTools for **Ubuntu, Debian, Arch and Alpine** — and with
 **Clonie**, a **fifth tool is now part of the collection**: clone, image and
 recover disks/partitions.
+The current bundle version is `linuxlivetool` **5.3** with
+`debianlive-tool` **1.9** and `clonie` **7.2**.
 
 The four live tools can each:
 
@@ -363,6 +390,9 @@ Details:
   repeated menu selection after the root switch.
 - **Update your own tools:** extract with `-x`, modify, re-embed with `-r` —
   details in [Updating tools](#updating-tools--the--r-workflow).
+- Installed systems receive a GRUB configuration generated from the target
+  system's GRUB scripts; rerunning `grub-mkconfig` or `update-grub` therefore
+  also picks up kernels installed later.
 
 ### Clonie — clone, image and recover
 
@@ -392,7 +422,7 @@ for disks and partitions:
 ./linuxlivetool.sh                       # interactive menu (default: German)
 
 ./linuxlivetool.sh -x  <directory>       # extract all 5 tools (4 live tools + Clonie)
-./linuxlivetool.sh -xx <directory>       # extract the 12 standalone scripts of the 4 live tools + Clonie
+./linuxlivetool.sh -xx <directory>       # 13 files: 12 live-tool scripts + Clonie
 ./linuxlivetool.sh -xx arch <directory>  # only the standalone scripts of one tool
                                         #   (arch | alpine | ubuntu | debian | clonie | all)
                                         #   (Clonie: one file, no export split)
@@ -521,6 +551,10 @@ only** — no mixed languages.
 - Root privileges for write actions (requested via `sudo` — fallback `su`)
 - **For building ISOs: at least 2 GB RAM** — the build runs in memory by
   default; with less RAM, build on disk using `-w <directory>`
+- For Debian ISO creation, the output filesystem needs room for the estimated
+  ISO tree plus a 256 MiB reserve. The builder checks this before running
+  `grub-mkrescue` and reports available and estimated required space if there is
+  not enough. You can choose a different output filesystem.
 - For building ISOs: the respective packages (e.g. `xorriso`, `squashfs-tools`,
   `syslinux`, `grub-bios`, `grub-efi`, `mtools`); the Alpine tool detects missing
   packages and offers installation via `apk`
